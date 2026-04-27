@@ -1,0 +1,276 @@
+:root {
+  --jarvis-blue: #00d4ff;
+  --jarvis-deep: #0077ff;
+  --jarvis-amber: #ffb000;
+  --jarvis-green: #00ff9c;
+  --jarvis-red: #ff3b3b;
+  --jarvis-bg: #000308;
+  --jarvis-panel: rgba(0, 18, 28, 0.65);
+  --jarvis-line: rgba(0, 212, 255, 0.35);
+  --jarvis-glow: 0 0 12px rgba(0, 212, 255, 0.55), 0 0 28px rgba(0, 119, 255, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--jarvis-bg);
+  color: var(--jarvis-blue);
+  font-family: 'JetBrains Mono', 'SF Mono', 'Menlo', monospace;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+#hud-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 0;
+}
+
+#hud-css2d {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#react-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* React overlays must opt into pointer events. */
+.j-overlay {
+  pointer-events: auto;
+}
+
+.j-statusbar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 10px 22px;
+  border: 1px solid var(--jarvis-line);
+  background: var(--jarvis-panel);
+  backdrop-filter: blur(12px);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  box-shadow: var(--jarvis-glow);
+}
+
+.j-statusbar .j-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--jarvis-blue);
+  box-shadow: 0 0 10px currentColor;
+  animation: jarvis-pulse 2.4s ease-in-out infinite;
+}
+
+.j-statusbar.state-listening .j-dot { background: var(--jarvis-blue); }
+.j-statusbar.state-thinking .j-dot { background: var(--jarvis-amber); }
+.j-statusbar.state-speaking .j-dot { background: var(--jarvis-green); }
+.j-statusbar.state-error .j-dot { background: var(--jarvis-red); }
+
+@keyframes jarvis-pulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+.j-transcript {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 88vw);
+  max-height: 38vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+  border: 1px solid var(--jarvis-line);
+  background: var(--jarvis-panel);
+  backdrop-filter: blur(14px);
+  border-radius: 16px;
+  box-shadow: var(--jarvis-glow);
+}
+
+.j-transcript .j-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.j-transcript .j-row .j-role {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  opacity: 0.7;
+}
+
+.j-transcript .j-row.user .j-role { color: var(--jarvis-blue); }
+.j-transcript .j-row.assistant .j-role { color: var(--jarvis-green); }
+
+.j-transcript .j-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--jarvis-line);
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 999px;
+}
+
+.j-transcript .j-input input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font: inherit;
+  color: var(--jarvis-blue);
+}
+
+.j-transcript .j-input button {
+  background: rgba(0, 212, 255, 0.12);
+  color: var(--jarvis-blue);
+  border: 1px solid var(--jarvis-line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 10px;
+}
+
+.j-transcript .j-input button:hover {
+  background: rgba(0, 212, 255, 0.22);
+}
+
+.j-confirm {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, 88vw);
+  padding: 22px 26px;
+  border: 1px solid var(--jarvis-amber);
+  background: rgba(20, 12, 0, 0.85);
+  color: var(--jarvis-amber);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 0 28px rgba(255, 176, 0, 0.45);
+}
+
+.j-confirm h3 {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-size: 12px;
+}
+
+.j-confirm pre {
+  margin: 0;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  font-size: 11px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.j-confirm .j-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.j-confirm button {
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  padding: 6px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 10px;
+}
+
+.j-confirm button.j-accept { color: var(--jarvis-green); }
+.j-confirm button.j-deny { color: var(--jarvis-red); }
+
+.hud-panel {
+  border: 1px solid var(--jarvis-line);
+  background: var(--jarvis-panel);
+  backdrop-filter: blur(10px);
+  color: var(--jarvis-blue);
+  padding: 12px 14px;
+  border-radius: 10px;
+  min-width: 200px;
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  box-shadow: var(--jarvis-glow);
+  pointer-events: none;
+}
+
+.hud-panel h4 {
+  margin: 0 0 8px 0;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.hud-panel .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hud-panel .row .v {
+  color: var(--jarvis-green);
+}
+
+.hud-panel.right ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow: hidden;
+}
+
+.hud-panel.right li {
+  font-size: 10px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.hud-panel.right li.user { color: var(--jarvis-blue); }
+.hud-panel.right li.assistant { color: var(--jarvis-green); }
