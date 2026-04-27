@@ -14,7 +14,9 @@ return its path; the FastAPI route streams it back as ``audio/wav``.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
+import subprocess
 import uuid
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,14 @@ from typing import Any
 from ..config import Settings, settings
 
 logger = logging.getLogger(__name__)
+_COMMON_PHRASES = (
+    "Entendido",
+    "En un momento",
+    "Buscando",
+    "Listo",
+    "No entendí repite por favor",
+    "Procesando tu solicitud",
+)
 
 
 class TTSError(RuntimeError):
@@ -29,25 +39,82 @@ class TTSError(RuntimeError):
 
 
 class _Pyttsx3Engine:
-    """Thread-safe wrapper — pyttsx3 is famously single-threaded."""
+    """Thread-safe wrapper for macOS speech synthesis.
+
+    pyttsx3's NSSpeechSynthesizer bridge is unstable under rapid successive
+    calls on modern macOS/Python combos ("run loop already started"). For
+    robustness we use the native `say` CLI instead, which is still fully
+    offline and does not require app-level run-loop management.
+    """
 
     def __init__(self, voice_hint: str) -> None:
         self._voice_hint = voice_hint
         self._lock = asyncio.Lock()
 
-    def _synthesize(self, text: str, out_path: Path) -> None:
-        import pyttsx3  # type: ignore
+    @staticmethod
+    def _looks_spanish(text: str) -> bool:
+        s = text.lower()
+        hints = (
+            " el ",
+            " la ",
+            " los ",
+            " las ",
+            " que ",
+            " para ",
+            " por ",
+            " hola",
+            "gracias",
+            "cómo",
+            " como ",
+            "estás",
+            "estoy",
+            "necesito",
+            "puedes",
+            "canción",
+            " canción",
+            "ñ",
+            "á",
+            "é",
+            "í",
+            "ó",
+            "ú",
+        )
+        return any(h in f" {s} " for h in hints)
 
-        engine = pyttsx3.init()
-        if self._voice_hint:
-            for voice in engine.getProperty("voices"):
-                if self._voice_hint.lower() in (voice.name or "").lower():
-                    engine.setProperty("voice", voice.id)
-                    break
-        engine.setProperty("rate", 185)
-        engine.save_to_file(text, str(out_path))
-        engine.runAndWait()
-        engine.stop()
+    def _synthesize(self, text: str, out_path: Path) -> None:
+        aiff_path = out_path.with_suffix(".aiff")
+        cmd = ["/usr/bin/say", "-o", str(aiff_path), "-r", "172"]
+        # If text is Spanish, force a Spanish voice for natural cadence.
+        preferred_voice = self._voice_hint or ("Monica" if self._looks_spanish(text) else "")
+        cmd_with_voice = list(cmd)
+        if preferred_voice:
+            cmd_with_voice.extend(["-v", preferred_voice])
+        cmd_with_voice.append(text)
+        cmd_default = [*cmd, text]
+        try:
+            subprocess.run(cmd_with_voice, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as exc:
+            # Voice may not exist on this macOS install; retry with system
+            # default voice before failing the request.
+            try:
+                subprocess.run(cmd_default, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            except subprocess.CalledProcessError as exc2:
+                detail = (exc2.stderr or b"").decode(errors="replace").strip()
+                raise TTSError(detail or "macOS say failed") from exc2
+
+        # Convert to WAV so the API contract remains audio/wav.
+        try:
+            subprocess.run(
+                ["/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI16@22050", str(aiff_path), str(out_path)],
+                check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except subprocess.CalledProcessError as exc:
+            detail = (exc.stderr or b"").decode(errors="replace").strip()
+            raise TTSError(detail or "afconvert failed") from exc
+        finally:
+            aiff_path.unlink(missing_ok=True)
 
     async def synthesize(self, text: str, out_path: Path) -> None:
         async with self._lock:
@@ -107,10 +174,32 @@ class TTSEngine:
         )
         self._dir = self.cfg.data_dir / "tts_cache"
         self._dir.mkdir(parents=True, exist_ok=True)
+        self._phrase_cache: dict[str, Path] = {}
+
+    async def warm_common_phrases(self) -> None:
+        """Pre-synthesize frequent phrases to remove TTS cold latency."""
+        # pyttsx3 on macOS can throw "run loop already started" when we
+        # force multiple startup synth calls before the app is fully settled.
+        # Keep runtime synthesis unchanged; just skip proactive pre-cache for
+        # this engine to avoid noisy boot warnings.
+        if self.cfg.tts_engine != "kokoro":
+            return
+        for phrase in _COMMON_PHRASES:
+            path = self._cache_path_for_phrase(phrase)
+            if not path.exists() or path.stat().st_size == 0:
+                await self._impl.synthesize(phrase, path)
+            self._phrase_cache[phrase] = path
+
+    def _cache_path_for_phrase(self, text: str) -> Path:
+        digest = hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
+        return self._dir / f"jarvis-common-{digest}.wav"
 
     async def synthesize(self, text: str) -> Path:
         if not text or not text.strip():
             raise TTSError("Empty text.")
+        cached = self._phrase_cache.get(text)
+        if cached and cached.exists() and cached.stat().st_size > 0:
+            return cached
         out_path = self._dir / f"jarvis-{uuid.uuid4().hex}.wav"
         await self._impl.synthesize(text, out_path)
         if not out_path.exists() or out_path.stat().st_size == 0:

@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
  * Bottom-of-screen transcript with a text input fallback. Voice is the
  * primary modality, but a typed prompt always works as a backup.
  */
-export function TranscriptOverlay({ turns, onSend, busy }) {
+export function TranscriptOverlay({ turns, onSend, onMic, busy, recording = false }) {
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
@@ -33,10 +33,18 @@ export function TranscriptOverlay({ turns, onSend, busy }) {
         ))}
       </div>
       <form className="j-input" onSubmit={submit}>
+        <button
+          type="button"
+          onClick={onMic}
+          disabled={busy}
+          title={recording ? 'Stop recording' : 'Start recording'}
+        >
+          {recording ? 'Rec' : 'Mic'}
+        </button>
         <input
           ref={inputRef}
           type="text"
-          placeholder={busy ? 'Thinking…' : 'Speak or type a directive…'}
+          placeholder={busy ? 'Thinking…' : 'Voice mode active — speak or type a directive…'}
           disabled={busy}
           autoFocus
           spellCheck={false}

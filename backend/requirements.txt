@@ -10,6 +10,8 @@ websockets==13.1
 
 # LLM/RAG
 chromadb==0.5.18
+# ChromaDB 0.5.x expects posthog-python 2.x capture() signature.
+posthog==2.4.2
 # numpy: 2.1.x is the first line with cp313 macOS arm64 wheels.
 numpy==2.1.3
 

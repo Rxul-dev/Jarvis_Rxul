@@ -122,6 +122,15 @@ _TOOL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         ),
         "web_search",
     ),
+    (
+        re.compile(
+            r"\b(next(\s+song)?|previous(\s+song)?|play|pause|resume|skip)\b"
+            r"|\b(siguiente(\s+canci(o|ó)n)?|anterior(\s+canci(o|ó)n)?|"
+            r"pausa|reanuda|continuar|reproducir|cambia(r)?\s+de\s+canci(o|ó)n)\b",
+            re.I,
+        ),
+        "media_control",
+    ),
 )
 
 _SMALL_TALK = re.compile(
@@ -188,9 +197,13 @@ class IntentRouter:
                 )
 
         if _SMALL_TALK.search(s):
+            # Small talk goes to the *primary* chat model, not the judge.
+            # The judge (gemma3:1b) is fine-tuned for JSON classification and
+            # produces empty / malformed completions for free-form
+            # conversation through Ollama's /v1/chat/completions endpoint.
             return IntentDecision(
                 intent="small_talk",
-                model=self.cfg.judge_model,
+                model=self.cfg.primary_model,
                 source="regex",
             )
 
@@ -246,8 +259,11 @@ class IntentRouter:
                 confidence=0.0,
             )
 
+        # Same reasoning as the regex stage: never serve user-facing chat
+        # from the judge model. The judge stays exclusively in
+        # :meth:`llm_classify` (JSON-only prompt above).
         model = {
-            "small_talk": self.cfg.judge_model,
+            "small_talk": self.cfg.primary_model,
             "tool": self.cfg.primary_model,
             "recall": self.cfg.primary_model,
             "reasoning": self.cfg.smart_model,

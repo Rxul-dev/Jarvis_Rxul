@@ -19,17 +19,17 @@ export class ParticleCore {
   constructor({ scene, particleCount = 2000 }) {
     this.scene = scene;
     this.amplitude = 0;
-    this.target = new THREE.Color(0x0077ff);
+    this.target = new THREE.Color(0x64d7ff);
     this.current = this.target.clone();
 
     this.coreUniforms = {
       uTime: { value: 0 },
       uAmp: { value: 0 },
       uColorA: { value: this.current.clone() },
-      uColorB: { value: new THREE.Color(0x00d4ff) },
+      uColorB: { value: new THREE.Color(0xff8a3d) },
     };
 
-    const geom = new THREE.IcosahedronGeometry(1.0, 5);
+    const geom = new THREE.IcosahedronGeometry(0.92, 5);
     const mat = new THREE.ShaderMaterial({
       uniforms: this.coreUniforms,
       transparent: true,
@@ -118,16 +118,35 @@ export class ParticleCore {
 
     // Subtle wireframe shell for that schematic feel.
     const wire = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.18, 1),
+      new THREE.IcosahedronGeometry(1.12, 1),
       new THREE.MeshBasicMaterial({
-        color: 0x00d4ff,
+        color: 0xff8a3d,
         wireframe: true,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.13,
       }),
     );
     this.wire = wire;
     scene.add(wire);
+
+    // Heart silhouette in the reactor center (visual only).
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, -0.22);
+    heartShape.bezierCurveTo(-0.52, -0.64, -1.02, -0.02, 0, 0.72);
+    heartShape.bezierCurveTo(1.02, -0.02, 0.52, -0.64, 0, -0.22);
+    const heartGeom = new THREE.ShapeGeometry(heartShape, 42);
+    const heartMat = new THREE.MeshBasicMaterial({
+      color: 0xff7b39,
+      transparent: true,
+      opacity: 0.20,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.heart = new THREE.Mesh(heartGeom, heartMat);
+    this.heart.scale.setScalar(0.95);
+    this.heart.position.z = 0.08;
+    scene.add(this.heart);
 
     this.particles = this._buildParticleField(particleCount);
     scene.add(this.particles);
@@ -153,9 +172,9 @@ export class ParticleCore {
     geom.setAttribute('drift', new THREE.BufferAttribute(drift, 3));
     const mat = new THREE.PointsMaterial({
       size: 0.025,
-      color: 0x00d4ff,
+      color: 0x64d7ff,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.48,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true,
@@ -175,10 +194,10 @@ export class ParticleCore {
    */
   setState(state) {
     const palette = {
-      idle: 0x0077ff,
-      listening: 0x00d4ff,
-      thinking: 0xffb000,
-      speaking: 0x00ff9c,
+      idle: 0x64d7ff,
+      listening: 0x87f2ff,
+      thinking: 0xff8a3d,
+      speaking: 0xffb067,
       error: 0xff3b3b,
     };
     this.target.setHex(palette[state] ?? palette.idle);
@@ -206,6 +225,9 @@ export class ParticleCore {
     this.mesh.rotation.y += dt * 0.25;
     this.mesh.rotation.x += dt * 0.12;
     this.wire.rotation.y -= dt * 0.18;
+    this.heart.rotation.z += dt * 0.04;
+    const heartPulse = 0.88 + this.coreUniforms.uAmp.value * 0.32 + Math.sin(t * 1.8) * 0.02;
+    this.heart.scale.setScalar(heartPulse);
 
     // Drift the particle field; scatter outward on loud input.
     const positions = this.particles.geometry.attributes.position;
@@ -234,6 +256,8 @@ export class ParticleCore {
     this.mesh.material.dispose();
     this.wire.geometry.dispose();
     this.wire.material.dispose();
+    this.heart.geometry.dispose();
+    this.heart.material.dispose();
     this.particles.geometry.dispose();
     this.particles.material.dispose();
   }

@@ -42,7 +42,7 @@ export class JarvisHUD {
 
     const scene = new THREE.Scene();
     scene.background = null;
-    scene.fog = new THREE.FogExp2(0x000308, 0.06);
+    scene.fog = new THREE.FogExp2(0x070707, 0.05);
 
     const camera = new THREE.PerspectiveCamera(
       55,
@@ -61,14 +61,14 @@ export class JarvisHUD {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 0.96;
 
     const css2d = new CSS2DRenderer({ element: css2dHost });
     css2d.setSize(window.innerWidth, window.innerHeight);
 
     // Subtle ambient + key fill so panels are readable.
-    scene.add(new THREE.AmbientLight(0x113344, 0.6));
-    const key = new THREE.DirectionalLight(0x88aaff, 0.4);
+    scene.add(new THREE.AmbientLight(0x22180f, 0.52));
+    const key = new THREE.DirectionalLight(0xffb067, 0.33);
     key.position.set(4, 6, 5);
     scene.add(key);
 
@@ -92,12 +92,12 @@ export class JarvisHUD {
     composer.addPass(
       new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.95, // strength
-        0.85, // radius
-        0.18, // threshold
+        0.64, // strength
+        0.72, // radius
+        0.24, // threshold
       ),
     );
-    composer.addPass(new FilmPass(0.18, false));
+    composer.addPass(new FilmPass(0.1, false));
     composer.addPass(new OutputPass());
     this.composer = composer;
 

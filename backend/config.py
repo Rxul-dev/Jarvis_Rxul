@@ -100,6 +100,7 @@ class Settings(BaseSettings):
             "cambia con fluidez cuando lo haga. Si un mensaje mezcla idiomas, "
             "sigue el dominante. Nunca te disculpes ni comentes sobre la "
             "elección de idioma. "
+            "Reply in maximum 2 sentences unless the user explicitly asks for detail. "
             "Reply concisely. Refuse anything requiring outbound internet "
             "unless an explicit tool is invoked. Never fabricate file paths "
             "or system actions."
@@ -135,7 +136,7 @@ class Settings(BaseSettings):
 
     # Generation
     temperature: float = Field(default=0.4, ge=0.0, le=2.0)
-    max_tokens: int = Field(default=1024, ge=16, le=8192)
+    max_tokens: int = Field(default=150, ge=16, le=8192)
     short_term_window: int = Field(default=20, ge=2, le=200)
     rag_top_k: int = Field(default=3, ge=0, le=10)
 
@@ -144,11 +145,16 @@ class Settings(BaseSettings):
     # are slightly faster but mistranscribe Spanish badly enough to break
     # the intent router downstream.
     whisper_model: str = Field(default="base")
+    whisper_language: str = Field(
+        default="es",
+        description="Preferred STT language hint (es for smoother Spanish).",
+    )
     whisper_compute: Literal["int8", "int8_float16", "float16", "float32"] = Field(
         default="int8"
     )
     tts_engine: Literal["kokoro", "pyttsx3"] = Field(default="pyttsx3")
-    tts_voice: str = Field(default="Daniel")
+    # Prefer a native Spanish macOS voice for fluent ES responses.
+    tts_voice: str = Field(default="Monica")
     wake_word: str = Field(default="hey jarvis")
 
     # Storage

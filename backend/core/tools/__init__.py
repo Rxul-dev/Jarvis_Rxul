@@ -7,6 +7,7 @@ from .app_launch import AppLaunchTool
 from .clipboard import ClipboardTool
 from .code_runner import CodeRunnerTool
 from .file_search import FileSearchTool
+from .media_control import MediaControlTool
 from .reminder import ReminderTool
 from .system_stats import SystemStatsTool
 from .timer import TimerTool
@@ -21,6 +22,7 @@ __all__ = [
     "ClipboardTool",
     "CodeRunnerTool",
     "FileSearchTool",
+    "MediaControlTool",
     "ReminderTool",
     "SystemStatsTool",
     "TimerTool",

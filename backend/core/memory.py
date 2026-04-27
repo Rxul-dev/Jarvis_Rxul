@@ -28,6 +28,7 @@ from typing import Any, Iterable
 # them here too — *before* the lazy `import chromadb` inside VectorStore —
 # guarantees telemetry stays off no matter the entry point.
 os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+os.environ.setdefault("CHROMA_TELEMETRY", "False")
 os.environ.setdefault("CHROMA_TELEMETRY_IMPL", "none")
 os.environ.setdefault("POSTHOG_DISABLED", "1")
 os.environ.setdefault("DO_NOT_TRACK", "1")
@@ -133,7 +134,7 @@ class VectorStore:
             path=str(path),
             settings=ChromaSettings(
                 anonymized_telemetry=False,
-                allow_reset=False,
+                allow_reset=True,
             ),
         )
         self._collection = self._client.get_or_create_collection(
@@ -204,6 +205,10 @@ class MemoryManager:
         if self._vector is None:
             self._vector = VectorStore(self.cfg.chroma_path)
         return self._vector
+
+    def ensure_vector_store(self) -> None:
+        """Eagerly initialize ChromaDB for startup health checks."""
+        self._vec()
 
     # ------------------------------------------------------------------
     # Public API

@@ -185,6 +185,7 @@ def get_registry() -> ToolRegistry:
     from .clipboard import ClipboardTool
     from .code_runner import CodeRunnerTool
     from .file_search import FileSearchTool
+    from .media_control import MediaControlTool
     from .reminder import ReminderTool
     from .system_stats import SystemStatsTool
     from .timer import TimerTool
@@ -194,6 +195,7 @@ def get_registry() -> ToolRegistry:
     for tool_cls in (
         FileSearchTool,
         AppLaunchTool,
+        MediaControlTool,
         ClipboardTool,
         TimerTool,
         SystemStatsTool,

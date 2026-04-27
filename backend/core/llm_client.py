@@ -142,25 +142,18 @@ class LLMClient:
     # ------------------------------------------------------------------
 
     async def embed(self, texts: list[str], *, model: str | None = None) -> list[list[float]]:
-        """Return embedding vectors using Ollama's native ``/api/embeddings``.
-
-        We bypass the OpenAI-compatible path because some Ollama versions do
-        not expose batched embeddings there.
-        """
+        """Return embedding vectors using Ollama's OpenAI-compatible `/v1` API."""
 
         m = model or self.cfg.embed_model
         out: list[list[float]] = []
-        async with httpx.AsyncClient(
-            base_url=self.cfg.ollama_base_url.replace("/v1", ""),
-            timeout=30.0,
-        ) as client:
-            for text in texts:
-                r = await client.post(
-                    "/api/embeddings",
-                    json={"model": m, "prompt": text},
-                )
-                r.raise_for_status()
-                out.append(r.json()["embedding"])
+        for text in texts:
+            r = await self._client.post(
+                "/embeddings",
+                json={"model": m, "input": text},
+            )
+            r.raise_for_status()
+            payload = r.json()
+            out.append(payload["data"][0]["embedding"])
         return out
 
 

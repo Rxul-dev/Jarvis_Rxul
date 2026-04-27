@@ -75,6 +75,7 @@ class WhisperTranscriber:
         segments, info = model.transcribe(
             str(path),
             beam_size=1,
+            language=(self.cfg.whisper_language or "es"),
             vad_filter=True,
             vad_parameters={"min_silence_duration_ms": 300},
         )

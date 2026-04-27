@@ -27,6 +27,14 @@ if [[ -f "$APP_SUPPORT_ENV" ]]; then
   set -a; . "$APP_SUPPORT_ENV"; set +a
 fi
 
+# Keep Ollama focused on a single warm model for low-latency first token,
+# especially on constrained Macs (e.g. M1 8 GB).
+export OLLAMA_KEEP_ALIVE="${OLLAMA_KEEP_ALIVE:--1}"
+export OLLAMA_FLASH_ATTENTION="${OLLAMA_FLASH_ATTENTION:-1}"
+export OLLAMA_NUM_GPU="${OLLAMA_NUM_GPU:-999}"
+export OLLAMA_MAX_LOADED_MODELS="${OLLAMA_MAX_LOADED_MODELS:-1}"
+export OLLAMA_NUM_PARALLEL="${OLLAMA_NUM_PARALLEL:-1}"
+
 # ---- Ensure Ollama is reachable ---------------------------------------------
 if ! curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   echo "==> Starting Ollama daemon"

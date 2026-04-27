@@ -22,7 +22,9 @@ def test_regex_classify_small_talk(settings) -> None:
     decision = router.regex_classify("hello there")
     assert decision is not None
     assert decision.intent == "small_talk"
-    assert decision.model == settings.judge_model
+    # Small talk must route to the *primary* model — the judge model is
+    # JSON-tuned and returns empty content for conversation.
+    assert decision.model == settings.primary_model
 
 
 def test_regex_classify_recall(settings) -> None:

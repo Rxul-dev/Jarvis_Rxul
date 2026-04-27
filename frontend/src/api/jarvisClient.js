@@ -146,10 +146,13 @@ export class JarvisClient extends Emitter {
       const { value, done } = await reader.read();
       if (done) return;
       buf += decoder.decode(value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf('\n\n')) !== -1) {
+      // Starlette may frame SSE blocks with "\r\n\r\n" while some browsers
+      // expose chunks with "\n\n". Accept both separators.
+      let match;
+      while ((match = /(?:\r?\n){2}/m.exec(buf)) !== null) {
+        const idx = match.index;
         const raw = buf.slice(0, idx);
-        buf = buf.slice(idx + 2);
+        buf = buf.slice(idx + match[0].length);
         const evt = parseSSE(raw);
         if (!evt) continue;
         try {
@@ -205,11 +208,13 @@ export class JarvisClient extends Emitter {
 
 function parseSSE(block) {
   let event = 'message';
-  let data = '';
-  for (const line of block.split('\n')) {
+  const dataLines = [];
+  for (const raw of block.split(/\r?\n/)) {
+    const line = raw.trimEnd();
     if (line.startsWith('event:')) event = line.slice(6).trim();
-    else if (line.startsWith('data:')) data += line.slice(5).trim();
+    else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
   }
+  const data = dataLines.join('\n');
   if (!data) return null;
   return { event, data };
 }

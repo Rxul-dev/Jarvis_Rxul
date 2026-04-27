@@ -21,9 +21,9 @@ export class OrbitalRings {
       });
 
     this.rings = [
-      this._makeRing(1.55, 0.012, 0x00d4ff, 0.85, ringMat),
-      this._makeRing(1.85, 0.010, 0x0077ff, 0.65, ringMat),
-      this._makeRing(2.20, 0.008, 0x00ff9c, 0.45, ringMat),
+      this._makeRing(1.45, 0.011, 0xff7b39, 0.72, ringMat),
+      this._makeRing(1.82, 0.009, 0xffb067, 0.48, ringMat),
+      this._makeRing(2.20, 0.008, 0x64d7ff, 0.34, ringMat),
     ];
 
     this.rings[0].rotation.x = Math.PI / 2.5;
@@ -34,9 +34,9 @@ export class OrbitalRings {
 
     // Roving lights that keep the core lit from the orbit plane.
     this.lights = [
-      new THREE.PointLight(0x00d4ff, 1.4, 6),
-      new THREE.PointLight(0x0077ff, 1.0, 6),
-      new THREE.PointLight(0x00ff9c, 0.7, 6),
+      new THREE.PointLight(0xff7b39, 1.1, 6),
+      new THREE.PointLight(0xffb067, 0.75, 6),
+      new THREE.PointLight(0x64d7ff, 0.55, 6),
     ];
     this.lights.forEach((l) => this.group.add(l));
   }

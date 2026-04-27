@@ -84,6 +84,7 @@ class EventEnvelope(BaseModel):
         "listening",
         "thinking",
         "speaking",
+        "status_update",
         "tool",
         "error",
         "confirm",
